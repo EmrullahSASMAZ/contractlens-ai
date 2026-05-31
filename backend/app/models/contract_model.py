@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, DateTime, Text
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database.base import Base
@@ -19,3 +20,9 @@ class Contract(Base):
     cleaned_text = Column(Text, nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    clauses = relationship(
+    "ContractClause",
+    back_populates="contract",
+    cascade="all, delete-orphan"
+)

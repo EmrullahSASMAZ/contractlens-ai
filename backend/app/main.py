@@ -4,6 +4,7 @@ from app.core.config import settings
 from app.routes import health_routes
 from app.routes import contract_routes
 from app.routes import text_extraction_routes
+from app.routes import clause_routes
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -15,6 +16,7 @@ app = FastAPI(
 app.include_router(health_routes.router)
 app.include_router(contract_routes.router)
 app.include_router(text_extraction_routes.router)
+app.include_router(clause_routes.router)
 
 
 @app.get("/")
