@@ -1,22 +1,21 @@
 from fastapi import FastAPI
 
+from app.core.config import settings
+from app.routes import health_routes
+
 app = FastAPI(
-    title="ContractLens AI",
-    description="AI destekli sözleşme karşılaştırma sistemi",
-    version="0.0.1"
+    title=settings.APP_NAME,
+    description=settings.APP_DESCRIPTION,
+    version=settings.APP_VERSION
 )
+
+
+app.include_router(health_routes.router)
 
 
 @app.get("/")
 def root():
     return {
-        "message": "ContractLens AI backend is running"
-    }
-
-
-@app.get("/health")
-def health_check():
-    return {
-        "status": "ok",
-        "message": "ContractLens AI backend is healthy"
+        "message": "ContractLens AI backend is running",
+        "version": settings.APP_VERSION
     }
