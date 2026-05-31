@@ -40,3 +40,11 @@ class ContractUploadResponse(BaseModel):
 class ContractDeleteResponse(BaseModel):
     message: str
     contract_id: int
+
+
+class ContractTextExtractionResponse(BaseModel):
+    message: str
+    contract_id: int
+    raw_text_length: int
+    cleaned_text_length: int
+    preview: Optional[str] = None
