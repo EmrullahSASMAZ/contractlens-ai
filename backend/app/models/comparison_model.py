@@ -42,3 +42,8 @@ class Comparison(Base):
         "Contract",
         foreign_keys=[contract_b_id]
     )
+    
+    results = relationship(
+    "ComparisonResult",
+    cascade="all, delete-orphan"
+)
