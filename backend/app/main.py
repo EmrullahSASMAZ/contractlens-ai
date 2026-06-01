@@ -7,6 +7,7 @@ from app.routes import text_extraction_routes
 from app.routes import clause_routes
 from app.routes import comparison_routes
 from app.routes import comparison_result_routes
+from app.routes import risk_report_routes
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -21,6 +22,7 @@ app.include_router(text_extraction_routes.router)
 app.include_router(clause_routes.router)
 app.include_router(comparison_routes.router)
 app.include_router(comparison_result_routes.router)
+app.include_router(risk_report_routes.router)
 
 
 @app.get("/")
