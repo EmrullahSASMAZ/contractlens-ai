@@ -2,6 +2,7 @@ import re
 from difflib import SequenceMatcher
 
 from app.models.clause_model import ContractClause
+from app.services.semantic_similarity_service import calculate_semantic_similarity
 
 
 def normalize_clause_text(text: str) -> str:
@@ -15,7 +16,7 @@ def normalize_clause_text(text: str) -> str:
     return text.strip()
 
 
-def calculate_clause_similarity(text_a: str, text_b: str) -> float:
+def calculate_text_similarity(text_a: str, text_b: str) -> float:
     normalized_a = normalize_clause_text(text_a)
     normalized_b = normalize_clause_text(text_b)
 
@@ -27,21 +28,45 @@ def calculate_clause_similarity(text_a: str, text_b: str) -> float:
     return round(ratio * 100, 2)
 
 
+def calculate_clause_similarity(text_a: str, text_b: str) -> float:
+    """
+    V7:
+    Basit metin benzerliği + semantik AI benzerliği birlikte kullanılır.
+
+    Ağırlık:
+    - %30 klasik metin benzerliği
+    - %70 semantik AI benzerliği
+    """
+    text_similarity = calculate_text_similarity(text_a, text_b)
+    semantic_similarity = calculate_semantic_similarity(text_a, text_b)
+
+    final_score = (text_similarity * 0.30) + (semantic_similarity * 0.70)
+
+    return round(final_score, 2)
+
+
 def determine_match_status(similarity_score: float) -> str:
-    if similarity_score >= 85:
-        return "MATCHED"
+    if similarity_score >= 80:
+        return "SEMANTIC_MATCH"
 
-    if similarity_score >= 50:
-        return "CHANGED"
+    if similarity_score >= 60:
+        return "SEMANTIC_CHANGED"
 
-    return "LOW_SIMILARITY"
+    if similarity_score >= 35:
+        return "LOW_SEMANTIC_SIMILARITY"
+
+    return "MISSING_OR_UNRELATED"
 
 
-def determine_risk_level(similarity_score: float, content_a: str | None, content_b: str | None) -> str:
+def determine_risk_level(
+    similarity_score: float,
+    content_a: str | None,
+    content_b: str | None
+) -> str:
     if content_a is None or content_b is None:
         return "HIGH"
 
-    if similarity_score >= 85:
+    if similarity_score >= 80:
         return "LOW"
 
     if similarity_score >= 60:
@@ -60,29 +85,40 @@ def generate_clause_difference_summary(
     if clause_a and not clause_b:
         return (
             f"Birinci sözleşmedeki '{clause_a.clause_number or '-'}' numaralı madde "
-            f"ikinci sözleşmede güçlü bir eşleşme bulamadı. Bu durum {risk_level} risk olarak değerlendirildi."
+            f"ikinci sözleşmede anlamlı bir karşılık bulamadı. "
+            f"Bu durum {risk_level} risk olarak değerlendirildi."
         )
 
     if clause_b and not clause_a:
         return (
             f"İkinci sözleşmede bulunan '{clause_b.clause_number or '-'}' numaralı madde "
-            f"birinci sözleşmede güçlü bir karşılık bulamadı. Bu durum {risk_level} risk olarak değerlendirildi."
+            f"birinci sözleşmede anlamlı bir karşılık bulamadı. "
+            f"Bu durum {risk_level} risk olarak değerlendirildi."
         )
 
-    if match_status == "MATCHED":
+    if match_status == "SEMANTIC_MATCH":
         return (
-            f"Maddeler yüksek oranda benzerdir. Benzerlik skoru %{similarity_score}."
+            f"Maddeler anlam bakımından yüksek oranda benzerdir. "
+            f"Semantik benzerlik skoru %{similarity_score}. Risk seviyesi: {risk_level}."
         )
 
-    if match_status == "CHANGED":
+    if match_status == "SEMANTIC_CHANGED":
         return (
-            f"Maddeler kısmen benzerdir ancak içerikte dikkate değer farklılıklar olabilir. "
-            f"Benzerlik skoru %{similarity_score}. Risk seviyesi: {risk_level}."
+            f"Maddeler anlam olarak kısmen benzerdir; ancak içerikte dikkate değer değişiklikler olabilir. "
+            f"Semantik benzerlik skoru %{similarity_score}. Risk seviyesi: {risk_level}."
+        )
+
+    if match_status == "LOW_SEMANTIC_SIMILARITY":
+        return (
+            f"Maddeler arasında düşük düzeyde anlam benzerliği vardır. "
+            f"Semantik benzerlik skoru %{similarity_score}. Detaylı inceleme önerilir. "
+            f"Risk seviyesi: {risk_level}."
         )
 
     return (
-        f"Maddeler düşük benzerlik göstermektedir. Benzerlik skoru %{similarity_score}. "
-        f"Bu fark detaylı incelenmelidir. Risk seviyesi: {risk_level}."
+        f"Maddeler anlam bakımından güçlü bir eşleşme göstermemektedir. "
+        f"Semantik benzerlik skoru %{similarity_score}. Bu fark kritik olabilir. "
+        f"Risk seviyesi: {risk_level}."
     )
 
 
